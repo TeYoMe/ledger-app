@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,12 +45,27 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk ledger-debug.apk
+      - name: Prepare APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ledger.apk
+          echo "APK size: $(stat -c%s ledger.apk) bytes"
 
-      - name: Upload APK
+      - name: Read version
+        id: ver
+        run: echo "name=$(node -p "require('./version.json').version")" >> $GITHUB_OUTPUT
+
+      - name: Publish Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: 简易记账 v${{ steps.ver.outputs.name }}
+          body_path: RELEASE_NOTES.md
+          files: ledger.apk
+          fail_on_assets_unavailable: false
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ledger-apk
-          path: ledger-debug.apk
+          path: ledger.apk
           retention-days: 90

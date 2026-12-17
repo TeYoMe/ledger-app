@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#4F46E5">
+<title>简易记账</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-top">
+    <h1>简易记账</h1>
+    <div class="month-nav">
+      <button id="prevMonth" class="month-btn" aria-label="上个月">‹</button>
+      <span id="currentMonth"></span>
+      <button id="nextMonth" class="month-btn" aria-label="下个月">›</button>
+    </div>
+  </div>
+  <div class="summary">
+    <div class="summary-item">
+      <span class="summary-label">本月支出</span>
+      <span class="summary-value expense" id="monthExpense">¥0.00</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-label">本月收入</span>
+      <span class="summary-value income" id="monthIncome">¥0.00</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-label">本月结余</span>
+      <span class="summary-value balance" id="monthBalance">¥0.00</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="entryCard">
+    <div class="type-switch">
+      <button class="type-btn active" data-type="expense">支出</button>
+      <button class="type-btn" data-type="income">收入</button>
+    </div>
+
+    <div class="amount-row">
+      <span class="currency">¥</span>
+      <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" placeholder="0.00" autocomplete="off">
+    </div>
+
+    <div class="field-label">分类</div>
+    <div class="category-grid" id="categoryGrid"></div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <div class="field-label">日期</div>
+        <input type="date" id="date">
+      </div>
+      <div class="input-group">
+        <div class="field-label">备注（可选）</div>
+        <input type="text" id="note" maxlength="40" placeholder="写点什么...">
+      </div>
+    </div>
+
+    <button id="saveBtn" class="save-btn">记一笔</button>
+  </section>
+
+  <section class="list-section">
+    <div class="list-header">
+      <h2>账单明细</h2>
+      <span id="recordCount" class="record-count"></span>
+    </div>
+    <div id="billList"></div>
+  </section>
+
+  <section class="card tools-card">
+    <h2>数据管理</h2>
+    <p class="tools-hint">所有数据只保存在本机，导出的文件可用于备份或迁移到其他手机。</p>
+    <div class="tools-grid">
+      <button id="exportBtn" class="tool-btn primary">
+        <span class="tool-icon">↓</span>
+        <span>导出备份</span>
+      </button>
+      <button id="importBtn" class="tool-btn">
+        <span class="tool-icon">↑</span>
+        <span>导入数据</span>
+      </button>
+    </div>
+    <input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden>
+  </section>
+
+  <div class="footer-note">简易记账 · 数据仅存于本机</div>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

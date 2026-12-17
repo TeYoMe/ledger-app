@@ -1,0 +1,17 @@
+{
+  "name": "ledger-app",
+  "version": "1.0.0",
+  "description": "简单记账 App - 记账与导入导出",
+  "scripts": {
+    "build": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.11",
+    "@capacitor/filesystem": "7.1.9",
+    "@capacitor/share": "7.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/android": "7.6.11"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "appId": "com.teleme.ledger",
+  "appName": "简易记账",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#4F46E5"
+    }
+  }
+}

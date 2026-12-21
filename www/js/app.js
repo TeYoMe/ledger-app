@@ -2,7 +2,7 @@
   'use strict';
 
   // ---------- 版本信息（每次发版手动更新） ----------
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.1.1';
   var REPO_OWNER = 'TeYoMe';
   var REPO_NAME = 'ledger-app';
 
@@ -513,7 +513,12 @@
   // ---------- 弹窗通用 ----------
   function bindClose() {
     document.querySelectorAll('[data-close]').forEach(function (btn) {
-      btn.addEventListener('click', function () { $(btn.getAttribute('data-close')).classList.add('hidden'); });
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-close');
+        // 关闭分类弹窗时保存用户改动的图标/名称，否则改了直接关会丢失
+        if (id === 'categoryModal' && typeof collectCategoryEdits === 'function') collectCategoryEdits();
+        $(id).classList.add('hidden');
+      });
     });
   }
 

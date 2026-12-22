@@ -2,26 +2,41 @@
   'use strict';
 
   // ---------- 版本信息（每次发版手动更新） ----------
-  var APP_VERSION = '1.1.1';
+  var APP_VERSION = '1.2.0';
   var REPO_OWNER = 'TeYoMe';
   var REPO_NAME = 'ledger-app';
+  // 版本检查走 GitHub API（有 CORS）；下载同时提供 Gitee / GitHub 两个源
+  var GITEE_OWNER = 'luxianhu_admin';
+  var GITEE_REPO = 'ledger-app';
 
   // ---------- 默认分类 ----------
+  // 图标用 "ti:图标名" 表示 Tabler 矢量图标；纯 emoji 表示旧格式，两者都兼容
   var DEFAULT_CATEGORIES = {
     expense: [
-      { name: '餐饮', icon: '🍚' }, { name: '交通', icon: '🚌' },
-      { name: '购物', icon: '🛍️' }, { name: '居住', icon: '🏠' },
-      { name: '娱乐', icon: '🎮' }, { name: '医疗', icon: '💊' },
-      { name: '教育', icon: '📚' }, { name: '人情', icon: '🎁' },
-      { name: '通讯', icon: '📱' }, { name: '其他', icon: '📌' }
+      { name: '餐饮', icon: 'ti:tools-kitchen' }, { name: '交通', icon: 'ti:car' },
+      { name: '购物', icon: 'ti:shopping-bag' }, { name: '居住', icon: 'ti:home' },
+      { name: '娱乐', icon: 'ti:device-gamepad' }, { name: '医疗', icon: 'ti:pill' },
+      { name: '教育', icon: 'ti:book' }, { name: '人情', icon: 'ti:gift' },
+      { name: '通讯', icon: 'ti:device-mobile' }, { name: '其他', icon: 'ti:dots' }
     ],
     income: [
-      { name: '工资', icon: '💰' }, { name: '奖金', icon: '🏆' },
-      { name: '兼职', icon: '💼' }, { name: '理财', icon: '📈' },
-      { name: '红包', icon: '🧧' }, { name: '报销', icon: '🧾' },
-      { name: '其他', icon: '📌' }
+      { name: '工资', icon: 'ti:wallet' }, { name: '奖金', icon: 'ti:trophy' },
+      { name: '兼职', icon: 'ti:briefcase' }, { name: '理财', icon: 'ti:trending-up' },
+      { name: '红包', icon: 'ti:gift' }, { name: '报销', icon: 'ti:receipt' },
+      { name: '其他', icon: 'ti:dots' }
     ]
   };
+  var ICON_PREFIX = 'ti:';
+
+  // 把图标值渲染成 HTML：ti:xxx -> 矢量图标；其余按 emoji 文本处理
+  function renderIcon(iconStr) {
+    if (!iconStr) return '📌';
+    if (iconStr.indexOf(ICON_PREFIX) === 0) {
+      var name = iconStr.slice(ICON_PREFIX.length).replace(/[^a-z0-9-]/g, '');
+      return '<i class="ti ti-' + name + '"></i>';
+    }
+    return escapeHtml(iconStr);
+  }
 
   var STORAGE_KEY = 'ledger_records_v1';
   var CAT_KEY = 'ledger_categories_v1';
@@ -30,7 +45,8 @@
   var state = {
     records: [], categories: null,
     type: 'expense', category: '餐饮', modalType: 'expense',
-    viewYear: 0, viewMonth: 0, latestRelease: null
+    viewYear: 0, viewMonth: 0, latestRelease: null,
+    newCatIcon: 'ti:dots', pickTarget: null, iconPickerCurrent: 'ti:dots', iconPickerFilter: ''
   };
 
   // ---------- DOM ----------
@@ -106,7 +122,7 @@
     list.forEach(function (c) {
       var active = c.name === state.category ? ' active' : '';
       html += '<div class="category-item' + active + '" data-cat="' + escapeHtml(c.name) + '">' +
-        '<span class="cat-icon">' + c.icon + '</span>' +
+        '<span class="cat-icon">' + renderIcon(c.icon) + '</span>' +
         '<span class="cat-name">' + escapeHtml(c.name) + '</span></div>';
     });
     el.categoryGrid.innerHTML = html;
@@ -157,7 +173,7 @@
       groups[date].forEach(function (r) {
         var sign = r.type === 'expense' ? '-' : '+';
         html += '<div class="bill-item" data-id="' + r.id + '">' +
-          '<div class="bill-icon">' + getIcon(r.type, r.category) + '</div>' +
+          '<div class="bill-icon">' + renderIcon(getIcon(r.type, r.category)) + '</div>' +
           '<div class="bill-info"><div class="bill-category">' + escapeHtml(r.category) + '</div>' +
           (r.note ? '<div class="bill-note">' + escapeHtml(r.note) + '</div>' : '') + '</div>' +
           '<div class="bill-amount ' + r.type + '">' + sign + money(r.amount) + '</div>' +
@@ -232,8 +248,7 @@
     var html = '';
     list.forEach(function (c, i) {
       html += '<div class="cat-manage-item" data-idx="' + i + '">' +
-        '<span class="cm-icon">' + c.icon + '</span>' +
-        '<input class="cat-icon-input" value="' + escapeHtml(c.icon) + '" maxlength="4">' +
+        '<button type="button" class="cm-icon-btn icon-pick-btn" data-pick-idx="' + i + '" title="点击更换图标" data-icon="' + escapeHtml(c.icon) + '">' + renderIcon(c.icon) + '</button>' +
         '<input class="cat-name-input" value="' + escapeHtml(c.name) + '" maxlength="8">' +
         '<button class="cm-del" title="删除">删除</button></div>';
     });
@@ -246,7 +261,8 @@
       var idx = Number(item.getAttribute('data-idx'));
       var old = state.categories[state.modalType][idx];
       var name = item.querySelector('.cat-name-input').value.trim() || old.name;
-      var icon = item.querySelector('.cat-icon-input').value.trim() || old.icon;
+      var iconBtn = item.querySelector('.cm-icon-btn');
+      var icon = iconBtn ? iconBtn.getAttribute('data-icon') : old.icon;
       if (name !== old.name) {
         state.records.forEach(function (r) {
           if (r.type === state.modalType && r.category === old.name) r.category = name;
@@ -259,6 +275,13 @@
     saveCategories();
   }
   function handleCatListClick(e) {
+    // 点击分类的图标按钮 -> 打开图标选择器
+    var pickBtn = e.target.closest('.cm-icon-btn');
+    if (pickBtn) {
+      state.pickTarget = { kind: 'category', idx: Number(pickBtn.getAttribute('data-pick-idx')) };
+      openIconPicker(pickBtn.getAttribute('data-icon'));
+      return;
+    }
     var item = e.target.closest('.cat-manage-item');
     if (!item) return;
     var idx = Number(item.getAttribute('data-idx'));
@@ -271,7 +294,7 @@
       collectCategoryEdits();
       state.categories[state.modalType].splice(idx, 1);
       if (state.categories[state.modalType].length === 0) {
-        state.categories[state.modalType].push({ name: '其他', icon: '📌' });
+        state.categories[state.modalType].push({ name: '其他', icon: 'ti:dots' });
       }
       state.records.forEach(function (r) {
         if (r.type === state.modalType && r.category === cat.name) r.category = '其他';
@@ -283,16 +306,74 @@
   }
   function addCategory() {
     var name = $('newCatName').value.trim();
-    var icon = $('newCatIcon').value.trim() || '📌';
+    var icon = state.newCatIcon || 'ti:dots';
     if (!name) { showToast('请输入分类名称'); return; }
     var exists = state.categories[state.modalType].some(function (c) { return c.name === name; });
     if (exists) { showToast('该分类已存在'); return; }
     collectCategoryEdits();
     state.categories[state.modalType].push({ name: name, icon: icon });
     saveCategories();
-    $('newCatName').value = ''; $('newCatIcon').value = '📌';
+    $('newCatName').value = '';
+    state.newCatIcon = 'ti:dots';
+    updateNewCatIconPreview();
     renderCategoryManage(); renderCategories();
     showToast('已添加分类「' + name + '」');
+  }
+
+  // ---------- 图标选择器 ----------
+  function updateNewCatIconPreview() {
+    var preview = document.querySelector('#newCatIconBtn .pick-icon-preview');
+    if (preview) preview.innerHTML = renderIcon(state.newCatIcon || 'ti:dots');
+  }
+  function openIconPicker(currentIcon) {
+    state.iconPickerCurrent = currentIcon || 'ti:dots';
+    state.iconPickerFilter = '';
+    var search = $('iconSearch');
+    if (search) search.value = '';
+    renderIconGrid();
+    $('iconPickerModal').classList.remove('hidden');
+  }
+  function renderIconGrid() {
+    var grid = $('iconGrid');
+    if (!grid) return;
+    var lib = (typeof ICON_LIBRARY !== 'undefined' && Array.isArray(ICON_LIBRARY)) ? ICON_LIBRARY : [];
+    var q = (state.iconPickerFilter || '').trim().toLowerCase();
+    var items = q ? lib.filter(function (it) {
+      return it.icon.toLowerCase().indexOf(q) !== -1 || it.label.toLowerCase().indexOf(q) !== -1;
+    }) : lib;
+    if (!items.length) {
+      grid.innerHTML = '<div class="icon-empty">没有匹配的图标</div>';
+      return;
+    }
+    var html = '';
+    items.forEach(function (it) {
+      var val = ICON_PREFIX + it.icon;
+      var active = val === state.iconPickerCurrent ? ' active' : '';
+      html += '<button type="button" class="icon-cell' + active + '" data-icon="' + it.icon + '" title="' + escapeHtml(it.label) + '">' +
+        '<i class="ti ti-' + it.icon + '"></i><span>' + escapeHtml(it.label) + '</span></button>';
+    });
+    grid.innerHTML = html;
+  }
+  function handleIconPick(e) {
+    var cell = e.target.closest('.icon-cell');
+    if (!cell) return;
+    var iconName = cell.getAttribute('data-icon');
+    var iconVal = ICON_PREFIX + iconName;
+    var target = state.pickTarget;
+    if (target && target.kind === 'category') {
+      // 先把新图标写到按钮上，再统一收集（否则新图标会被旧值覆盖）
+      var btn = el.categoryManageList.querySelector('.cm-icon-btn[data-pick-idx="' + target.idx + '"]');
+      if (btn) {
+        btn.setAttribute('data-icon', iconVal);
+        btn.innerHTML = renderIcon(iconVal);
+      }
+      collectCategoryEdits();
+      renderCategories();
+    } else if (target && target.kind === 'new') {
+      state.newCatIcon = iconVal;
+      updateNewCatIconPreview();
+    }
+    $('iconPickerModal').classList.add('hidden');
   }
 
   // ---------- 导入导出 ----------
@@ -480,12 +561,28 @@
       xhr.send();
     });
   }
+  function fillDownloadUrls(ver, assetName) {
+    // 两个平台的 release 附件同名，按 tag 拼出直链；Gitee 供国内下载，GitHub 兜底
+    var tag = 'v' + ver;
+    var name = assetName || 'ledger.apk';
+    return {
+      gitee: 'https://gitee.com/' + GITEE_OWNER + '/' + GITEE_REPO + '/releases/download/' + tag + '/' + name,
+      github: 'https://github.com/' + REPO_OWNER + '/' + REPO_NAME + '/releases/download/' + tag + '/' + name
+    };
+  }
   function checkUpdate(manual) {
     var url = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/releases/latest';
     apiFetch(url).then(function (rel) {
       var ver = (rel.tag_name || '').replace(/^v/, '');
       var asset = (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-      state.latestRelease = { version: ver, url: asset ? asset.browser_download_url : null, notes: rel.body || '' };
+      var urls = fillDownloadUrls(ver, asset ? asset.name : 'ledger.apk');
+      state.latestRelease = {
+        version: ver,
+        url: asset ? asset.browser_download_url : urls.github,
+        gitee: urls.gitee,
+        github: urls.github,
+        notes: rel.body || ''
+      };
       if (compareVersion(ver, APP_VERSION) > 0) {
         $('updateTitle').textContent = '发现新版本';
         $('updateVer').textContent = '版本 ' + APP_VERSION + ' → ' + ver;
@@ -498,17 +595,22 @@
       if (manual) showToast('检查更新失败：请检查网络后重试');
     });
   }
-  function downloadUpdate() {
-    var url = state.latestRelease && state.latestRelease.url;
-    if (!url) { showToast('下载地址不可用'); return; }
+  function openExternal(url) {
     try {
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
         window.Capacitor.Plugins.Browser.open({ url: url }).catch(function () {});
       } else { window.open(url, '_system'); }
     } catch (e) { try { window.open(url, '_system'); } catch (e2) {} }
-    showToast('已打开下载页面，下载后点击安装即可');
+  }
+  function downloadFrom(source) {
+    var info = state.latestRelease || {};
+    var url = source === 'gitee' ? info.gitee : (info.github || info.url);
+    if (!url) { showToast('下载地址不可用'); return; }
+    openExternal(url);
+    showToast(source === 'gitee' ? '已从 Gitee 打开下载' : '已从 GitHub 打开下载');
     el.updateModal.classList.add('hidden');
   }
+  function downloadUpdate() { downloadFrom('gitee'); }
 
   // ---------- 弹窗通用 ----------
   function bindClose() {
@@ -556,6 +658,15 @@
   });
   el.categoryManageList.addEventListener('click', handleCatListClick);
   $('addCatBtn').addEventListener('click', addCategory);
+  $('newCatIconBtn').addEventListener('click', function () {
+    state.pickTarget = { kind: 'new' };
+    openIconPicker(state.newCatIcon || 'ti:dots');
+  });
+  $('iconGrid').addEventListener('click', handleIconPick);
+  $('iconSearch').addEventListener('input', function (e) {
+    state.iconPickerFilter = e.target.value;
+    renderIconGrid();
+  });
 
   $('exportBtn').addEventListener('click', function () {
     if (!state.records.length) { showToast('还没有记录可导出'); return; }
@@ -576,6 +687,7 @@
 
   $('checkUpdateBtn').addEventListener('click', function () { checkUpdate(true); });
   $('downloadUpdateBtn').addEventListener('click', downloadUpdate);
+  $('downloadGithubBtn').addEventListener('click', function () { downloadFrom('github'); });
   $('laterUpdateBtn').addEventListener('click', function () { el.updateModal.classList.add('hidden'); });
   bindClose();
 
@@ -590,6 +702,7 @@
     var todayBtn = document.querySelector('.date-quick[data-quick="today"]');
     if (todayBtn) todayBtn.classList.add('active');
     el.versionLabel.textContent = '版本 ' + APP_VERSION;
+    updateNewCatIconPreview();
     renderCategories(); renderAll();
     setTimeout(function () { checkUpdate(false); }, 1500);
   }

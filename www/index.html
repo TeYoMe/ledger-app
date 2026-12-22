@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#4F46E5">
 <title>简易记账</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="fonts/tabler/tabler-icons.css">
 </head>
 <body>
 
@@ -120,9 +121,21 @@
     <div id="categoryManageList" class="cat-manage-list"></div>
     <div class="add-cat-row">
       <input type="text" id="newCatName" maxlength="8" placeholder="新分类名称">
-      <input type="text" id="newCatIcon" maxlength="4" placeholder="图标" value="📌">
+      <button type="button" id="newCatIconBtn" class="icon-pick-btn" title="选择图标"><span class="pick-icon-preview">+</span></button>
       <button id="addCatBtn">添加</button>
     </div>
+  </div>
+</div>
+
+<div id="iconPickerModal" class="modal hidden">
+  <div class="modal-mask" data-close="iconPickerModal"></div>
+  <div class="modal-box icon-picker-box">
+    <div class="modal-header">
+      <h3>选择图标</h3>
+      <button class="modal-close" data-close="iconPickerModal">×</button>
+    </div>
+    <input type="text" id="iconSearch" class="icon-search" placeholder="搜索图标（如 餐饮 / car / home）">
+    <div id="iconGrid" class="icon-grid"></div>
   </div>
 </div>
 
@@ -162,8 +175,9 @@
       <div class="update-notes" id="updateNotes"></div>
     </div>
     <div class="update-actions">
+      <button id="downloadUpdateBtn" class="btn-primary">从 Gitee 下载（推荐）</button>
+      <button id="downloadGithubBtn" class="btn-secondary">从 GitHub 下载</button>
       <button id="laterUpdateBtn" class="btn-secondary">稍后再说</button>
-      <button id="downloadUpdateBtn" class="btn-primary">下载更新</button>
     </div>
   </div>
 </div>
@@ -171,6 +185,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="js/xlsx.full.min.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -5,3 +5,6 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+
+# 图标源包（仅本地参考，不提交）
+tabler-icons-webfont-*.tgz
